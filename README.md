@@ -2,6 +2,8 @@
 
 Created by Robert Ratliff.
 
+**Website:** https://robertratliff-bentley.github.io/USGS_StreamStats_FenceQuery/ (screenshots, features, install and web services).
+
 This MicroStation 2026 tool delineates USGS StreamStats watersheds for culvert locations, clips NHDPlus streams, and computes VDOT hydrology (Rational and other methods). It draws the basins, markers, flowpaths, raindrop paths and tables in the active DGN.
 
 The tool comes in two versions with the same features and layout:

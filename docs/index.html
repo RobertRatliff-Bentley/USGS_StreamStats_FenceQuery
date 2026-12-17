@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USGS StreamStats &amp; VDOT Hydrology – Fence Query for MicroStation</title>
+<meta name="description" content="A MicroStation 2026 tool that delineates USGS StreamStats watersheds for culverts and computes VDOT design peak flows. Created by Robert Ratliff.">
+<style>
+  :root {
+    --navy: #0f1e3c; --navy-2: #16294f; --teal: #14a085; --teal-2: #0f8a72;
+    --text: #1d2433; --muted: #5b667a; --bg: #f5f7fb; --card: #ffffff; --line: #e2e7f0;
+    --red: #d9302c; --orange: #e8742f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+         color: var(--text); background: var(--bg); line-height: 1.6; }
+  a { color: var(--teal-2); }
+  code { background: #eef1f7; padding: .1em .35em; border-radius: 4px; font-size: .92em; overflow-wrap: anywhere; }
+
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(15,30,60,.96); backdrop-filter: blur(6px); }
+  nav .wrap { display: flex; align-items: center; gap: 1.5rem; height: 56px; }
+  nav .brand { color: #fff; font-weight: 700; text-decoration: none; margin-right: auto; }
+  nav a.link { color: #c9d4ea; text-decoration: none; font-size: .95rem; }
+  nav a.link:hover { color: #fff; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; }
+
+  header.hero { background: radial-gradient(1200px 500px at 80% -10%, #1f3c75 0%, transparent 60%),
+                linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+                color: #fff; padding: 4.5rem 0 5rem; border-left: 6px solid var(--teal); }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3rem; align-items: center; }
+  .tag { display: inline-block; background: rgba(20,160,133,.18); color: #6ee0c6; border: 1px solid rgba(110,224,198,.35);
+         padding: .2rem .7rem; border-radius: 999px; font-size: .85rem; margin-bottom: 1rem; }
+  .hero h1 { font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.15; margin: 0 0 1rem; }
+  .hero p.lead { color: #c9d4ea; font-size: 1.12rem; margin: 0 0 1.75rem; }
+  .flow { color: #6ee0c6; font-size: .95rem; margin-bottom: 1.75rem; }
+  .btn { display: inline-block; padding: .75rem 1.3rem; border-radius: 8px; font-weight: 600; text-decoration: none; margin: 0 .5rem .5rem 0; }
+  .btn.primary { background: var(--teal); color: #fff; }
+  .btn.primary:hover { background: var(--teal-2); }
+  .btn.ghost { border: 1px solid #5c6f96; color: #fff; }
+  .btn.ghost:hover { background: rgba(255,255,255,.08); }
+  .meta { color: #9fb0d0; font-size: .9rem; margin-top: 1rem; }
+  .shot { border-radius: 10px; box-shadow: 0 25px 60px rgba(0,0,0,.45); width: 100%; display: block; cursor: zoom-in; }
+
+  section { padding: 4.5rem 0; }
+  section.alt { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  h2 { font-size: 2rem; margin: 0 0 .5rem; }
+  .sub { color: var(--muted); margin: 0 0 2.5rem; max-width: 760px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.1rem; }
+  .feature { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.3rem 1.3rem 1.1rem; }
+  section.alt .feature { background: var(--bg); }
+  .feature .ico { font-size: 1.5rem; }
+  .feature h3 { margin: .4rem 0 .35rem; font-size: 1.07rem; }
+  .feature p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+  .tabs button, .mode button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+         padding: .55rem 1rem; border-radius: 8px; cursor: pointer; }
+  .tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .gallery-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .mode button { border: 0; border-radius: 0; }
+  .mode button.on { background: var(--teal); color: #fff; }
+  .viewer { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2rem; align-items: start; }
+  .viewer img { width: 100%; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(15,30,60,.12); cursor: zoom-in; }
+  .viewer h3 { margin-top: 0; font-size: 1.35rem; }
+  .viewer ul { padding-left: 1.2rem; color: var(--muted); }
+  .viewer li { margin-bottom: .35rem; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: center; }
+  .two img { width: 100%; border-radius: 10px; cursor: zoom-in; }
+  .legend { list-style: none; padding: 0; margin: 0; }
+  .legend li { display: flex; gap: .75rem; align-items: center; margin-bottom: .55rem; }
+  .sw { width: 34px; height: 4px; border-radius: 2px; flex: none; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+  .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; top: -14px; left: 1.1rem; background: var(--teal); color: #fff;
+         width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+  .steps h3 { margin: .4rem 0 .3rem; font-size: 1.05rem; }
+  .steps p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { padding: .6rem .8rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--navy); color: #fff; font-weight: 600; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  td code { white-space: nowrap; overflow-wrap: normal; }
+  .role { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; white-space: nowrap; }
+  .r-req { background: #fde8e7; color: #a3231f; }
+  .r-sup { background: #e6eefc; color: #23508f; }
+  .r-pri { background: #e3f6f1; color: #0f7a63; }
+  .r-fb  { background: #fff1e6; color: #a6541c; }
+  .r-no  { background: #eef0f4; color: #5b667a; }
+
+  .editions { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .edition { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+  .edition h3 { margin: 0 0 .25rem; }
+  .edition .v { color: var(--teal-2); font-weight: 600; }
+
+  footer { background: var(--navy); color: #9fb0d0; padding: 2.5rem 0; font-size: .92rem; }
+  footer a { color: #6ee0c6; }
+
+  #lightbox { position: fixed; inset: 0; background: rgba(5,10,22,.88); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; padding: 2rem; }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+
+  @media (max-width: 900px) {
+    .hero-grid, .viewer, .two, .editions { grid-template-columns: 1fr; }
+    nav a.link { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#">USGS StreamStats · VDOT Hydrology</a>
+    <a class="link" href="#features">Features</a>
+    <a class="link" href="#screens">Screenshots</a>
+    <a class="link" href="#install">Install</a>
+    <a class="link" href="#services">Web services</a>
+    <a class="link" href="https://github.com/RobertRatliff-Bentley/USGS_StreamStats_FenceQuery">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="tag">MicroStation 2026 · Python &amp; VBA</span>
+      <h1>Culvert hydrology, delineated right inside your DGN</h1>
+      <p class="lead">Fence Query delineates USGS StreamStats watersheds for every culvert, computes VDOT design peak flows, and draws the basins, flowpaths and summary tables directly in MicroStation.</p>
+      <div class="flow">Fence query → NHDPlus streams → StreamStats delineation → VDOT Rational comparison</div>
+      <a class="btn primary" href="https://github.com/RobertRatliff-Bentley/USGS_StreamStats_FenceQuery/releases/latest">Download installer</a>
+      <a class="btn ghost" href="https://github.com/RobertRatliff-Bentley/USGS_StreamStats_FenceQuery">View on GitHub</a>
+      <div class="meta">v2.2.0 · Build 2026-11-11 · Created by Robert Ratliff</div>
+    </div>
+    <img class="shot" src="images/dark_culvert.png" alt="Culvert Analysis tab in dark mode">
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p class="sub">One tool covers the culvert hydrology workflow from locating the stream to placing a signed-off summary table in the drawing.</p>
+    <div class="features">
+      <div class="feature"><div class="ico">🗺️</div><h3>Fence-based stream query</h3><p>Clips USGS NHDPlus HR streams to the active fence and labels them with flow-direction arrows.</p></div>
+      <div class="feature"><div class="ico">💧</div><h3>StreamStats delineation</h3><p>Snaps each culvert to the stream grid and draws the USGS watershed boundary and pour point.</p></div>
+      <div class="feature"><div class="ico">📋</div><h3>Batch culvert analysis</h3><p>Import a CSV or pick points in the DGN, then run every culvert in one batch with stop and retry.</p></div>
+      <div class="feature"><div class="ico">📈</div><h3>VDOT peak-flow methods</h3><p>Rational, NRCS TR-55, Anderson and USGS regression, compared side by side per VDOT Drainage Manual Ch. 6.</p></div>
+      <div class="feature"><div class="ico">🌧️</div><h3>NOAA Atlas 14 rainfall</h3><p>Intensities at the pour point and time of concentration, with land cover and soils for C and CN.</p></div>
+      <div class="feature"><div class="ico">〰️</div><h3>Longest flowpath &amp; raindrop trace</h3><p>Draws the longest flowpath and traces a raindrop overland and down the NHDPlus mainstem.</p></div>
+      <div class="feature"><div class="ico">⚠️</div><h3>Summary table with warnings</h3><p>Places a batch table, legend and data sources in the DGN, flagging shared outlets and tiny off-stream areas.</p></div>
+      <div class="feature"><div class="ico">📤</div><h3>Export anywhere</h3><p>Excel, CSV, KML/KMZ and Shapefiles, plus Item Types attached to the drawn elements.</p></div>
+      <div class="feature"><div class="ico">🌓</div><h3>Modern UI</h3><p>Light and dark modes, an activity log, live service status, and a one-click Delete All.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens" class="alt">
+  <div class="wrap">
+    <div class="gallery-head">
+      <div>
+        <h2>Screenshots</h2>
+        <p class="sub" style="margin-bottom:1.25rem">The Python edition (v2.2.0) running in MicroStation 2026. Click an image to enlarge it.</p>
+      </div>
+      <div class="mode" role="group" aria-label="Theme">
+        <button data-mode="light" class="on">☀ Light</button>
+        <button data-mode="dark">☾ Dark</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist"></div>
+    <div class="viewer">
+      <img id="shot" src="images/light_culvert.png" alt="">
+      <div id="desc"></div>
+    </div>
+  </div>
+</section>
+
+<section id="output">
+  <div class="wrap two">
+    <img src="images/dgn_output.jpg" alt="Watershed, longest flowpath, streams and tables drawn in a DGN">
+    <div>
+      <h2>Drawn in your DGN</h2>
+      <p class="sub">Everything is placed on its own level, so you can turn it on and off or remove it with <strong>Delete All</strong>.</p>
+      <ul class="legend">
+        <li><span class="sw" style="background:#e53935"></span>Fence boundary and StreamStats drainage area</li>
+        <li><span class="sw" style="background:#ff00ff"></span>Longest flowpath</li>
+        <li><span class="sw" style="background:#1a237e"></span>Clipped NHDPlus streams</li>
+        <li><span class="sw" style="background:#9e9d24"></span>Raindrop path (overland)</li>
+        <li><span class="sw" style="background:#00838f"></span>Raindrop path (downstream mainstem)</li>
+        <li><span class="sw" style="background:#9e9e9e"></span>Summary, legend and data-source tables</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="alt">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">The installer copies both editions to your Macros folder and installs the Python libraries from bundled wheels, so no internet is needed. Existing copies are backed up first.</p>
+    <ol class="steps">
+      <li><h3>Download</h3><p>Get <code>USGS_StreamStats_FenceQuery_Setup_v2.2.0.zip</code> from <a href="https://github.com/RobertRatliff-Bentley/USGS_StreamStats_FenceQuery/releases/latest">Releases</a> and unzip it.</p></li>
+      <li><h3>Close MicroStation</h3><p>The installer updates the MicroStation Python environment.</p></li>
+      <li><h3>Run Install.bat</h3><p>Double-click it. It installs <code>pyproj</code>, <code>shapely</code>, <code>openpyxl</code> and <code>numpy</code>, then copies the tools to your Macros folder.</p></li>
+      <li><h3>Launch</h3><p>Python: <code>python load "…\USGS_StreamStats_FenceQuery.py"</code><br>VBA: <code>vba load USGS_StreamStats_VDOT</code>, then <code>vba run StreamStatsShow</code></p></li>
+    </ol>
+    <h3 style="margin-top:2.5rem">Two editions, one workflow</h3>
+    <div class="editions">
+      <div class="edition"><h3>Python edition</h3><div class="v">v2.2.0</div><p>MSPy + Tkinter. Full feature set, including TR-55, Anderson, GIS export and the Libraries tab.</p></div>
+      <div class="edition"><h3>VBA edition</h3><div class="v">v1.0.1</div><p>A native <code>.mvba</code> with the same tabs and layout, for workspaces that don't use Python.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <h2>Web services used</h2>
+    <p class="sub">The tool needs internet access to rows 1–13. If your network uses a firewall or proxy allow-list, add these hosts. Rows 14–17 are only text written into tables or export files.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Website / endpoint</th><th>Owner</th><th>Data or service</th><th>How the script uses it</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>streamstats.usgs.gov/pourpoint/v2/snap/streamgrid/</code></td><td>USGS</td><td>Snaps a point to the stream grid</td><td>Moves each culvert onto the nearest StreamStats stream cell so the delineation starts on the stream</td><td><span class="role r-req">Required</span></td></tr>
+          <tr><td>2</td><td><code>streamstats.usgs.gov/ss-delineate/v1/delineate/sshydro/</code></td><td>USGS</td><td>Watershed delineation</td><td>Returns the drainage area boundary drawn as a shape in the DGN</td><td><span class="role r-req">Required</span></td></tr>
+          <tr><td>3</td><td><code>streamstats.usgs.gov/ss-hydro/v1/basin-characteristics/calculate</code></td><td>USGS</td><td>Basin characteristics</td><td>Drainage area, slope, land use and other values for the summary tables</td><td><span class="role r-req">Required</span></td></tr>
+          <tr><td>4</td><td><code>streamstats.usgs.gov/ss-hydro/v1/additional-features/calculate</code></td><td>USGS</td><td>Extra features</td><td>Longest flowpath, used for length and time of concentration</td><td><span class="role r-req">Required</span></td></tr>
+          <tr><td>5</td><td><code>streamstats.usgs.gov/nssservices</code></td><td>USGS</td><td>National Streamflow Statistics (NSS)</td><td>Finds the regression region and calculates peak flows (Q2–Q500)</td><td><span class="role r-req">Required for peak flows</span></td></tr>
+          <tr><td>6</td><td><code>api.water.usgs.gov/nldi</code></td><td>USGS</td><td>Hydrologic network linking (NLDI)</td><td>Finds the NHDPlus reach (COMID) and traces the stream through the culvert</td><td><span class="role r-sup">Supporting</span></td></tr>
+          <tr><td>7</td><td><code>hydro.nationalmap.gov/arcgis/rest/services/nhd</code>, <code>/NHDPlus_HR</code></td><td>USGS</td><td>NHD and NHDPlus HR stream lines</td><td>Draws streams and flow-direction arrows near each culvert</td><td><span class="role r-sup">Supporting</span></td></tr>
+          <tr><td>8</td><td><code>elevation.nationalmap.gov/…/3DEPElevation/ImageServer/getSamples</code></td><td>USGS</td><td>3DEP elevation</td><td>Samples ground elevations along the flowpath for channel slope</td><td><span class="role r-sup">Supporting</span></td></tr>
+          <tr><td>9</td><td><code>hdsc.nws.noaa.gov/cgi-bin/hdsc/new/cgi_readH5.py</code></td><td>NOAA</td><td>Atlas 14 rainfall frequency</td><td>Rainfall intensities for the Rational Method (Q = CiA)</td><td><span class="role r-req">Required for Rational</span></td></tr>
+          <tr><td>10</td><td><code>www.mrlc.gov/geoserver/ows</code></td><td>MRLC</td><td>NLCD 2021 land cover</td><td>Land cover percentages used for the runoff coefficient C</td><td><span class="role r-pri">Primary</span></td></tr>
+          <tr><td>11</td><td><code>api.epa.gov/StreamCat/streams/metrics</code></td><td>EPA</td><td>StreamCat watershed metrics</td><td>Backup land cover source if NLCD fails</td><td><span class="role r-fb">Fallback</span></td></tr>
+          <tr><td>12</td><td><code>sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest</code></td><td>USDA NRCS</td><td>SSURGO soils database</td><td>Hydrologic soil groups (A–D) for C values and curve numbers</td><td><span class="role r-pri">Primary</span></td></tr>
+          <tr><td>13</td><td><code>casoilresource.lawr.ucdavis.edu</code></td><td>UC Davis</td><td>SoilWeb soil data</td><td>Backup soil group source if SSURGO fails</td><td><span class="role r-fb">Fallback</span></td></tr>
+          <tr><td>14</td><td><code>pubs.usgs.gov/publication/…</code></td><td>USGS</td><td>Reports SIR 2014-5090 and WSP 01C</td><td>Cited in the table notes only</td><td><span class="role r-no">Not called</span></td></tr>
+          <tr><td>15</td><td><code>www.vdot.virginia.gov</code></td><td>VDOT</td><td>Drainage Manual</td><td>Cited in the table notes only</td><td><span class="role r-no">Not called</span></td></tr>
+          <tr><td>16</td><td><code>maps.google.com/mapfiles/kml/…</code></td><td>Google</td><td>Map icons</td><td>Icon links in KML exports; Google Earth loads them when the file is opened</td><td><span class="role r-no">Not called</span></td></tr>
+          <tr><td>17</td><td><code>www.opengis.net/kml/2.2</code>, <code>/EPSG/0/4326</code></td><td>OGC</td><td>Standards labels</td><td>KML format and WGS84 coordinate system labels in export files</td><td><span class="role r-no">Not called</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sub" style="margin-top:1rem"><strong>Required:</strong> the related calculation fails without it. <strong>Supporting:</strong> adds detail. <strong>Primary / Fallback:</strong> the fallback is used only when the primary source fails. <strong>Not called:</strong> text only.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Created by Robert Ratliff · v2.2.0 (Build 2026-11-11) ·
+    <a href="https://github.com/RobertRatliff-Bentley/USGS_StreamStats_FenceQuery">Source on GitHub</a><br>
+    Results are for planning. Verify against the VDOT Drainage Manual before design use. USGS, NOAA, MRLC, EPA and USDA data are provided by their respective agencies.
+  </div>
+</footer>
+
+<div id="lightbox"><img alt=""></div>
+
+<script>
+  const TABS = [
+    { key: "flow", name: "Flow (Raindrop) Path", points: [
+      "Enter a point or pick it in the DGN.",
+      "Traces overland to the nearest NHDPlus flowline, then downstream along the mainstem (USGS NLDI).",
+      "Lists each segment with its COMID, length and cumulative miles.",
+      "Draw in the DGN or export to KML and Shapefile."] },
+    { key: "culvert", name: "Culvert Analysis", points: [
+      "Place or reload the fence and clip the NHDPlus streams to it.",
+      "Queue culverts from a CSV, from every fence stream, or by placing markers in the DGN.",
+      "Run Batch with Stop and Retry Failed; the progress bar shows each culvert.",
+      "Pick the table origin, redraw areas and markers, or export to GIS."] },
+    { key: "results", name: "Results & Comparison", points: [
+      "Pick a culvert to see drainage area, slope, C, Tc and the governing method.",
+      "Compares Rational, NRCS TR-55, Anderson and USGS Rural/Urban peak flows for Q2–Q500.",
+      "Shows the VDOT design flow and how it compares with USGS.",
+      "Export the full batch to Excel."] },
+    { key: "settings", name: "Settings", points: [
+      "Rational C override, drawing scale and plotted text height.",
+      "KML/KMZ style, auto-save GIS files, markers and longest flowpath options.",
+      "Choose peak discharge methods by VDOT size range, with a reset to VDOT defaults."] },
+    { key: "libraries", name: "Libraries", points: [
+      "Shows each Python package the tool uses, with status and version.",
+      "pyproj: coordinate transformations. shapely: fence clipping. openpyxl: Excel export.",
+      "Refresh after installing, or copy the list for support."] }
+  ];
+  let mode = "light", tab = "culvert";
+  const tabsEl = document.querySelector(".tabs"), shot = document.getElementById("shot"), desc = document.getElementById("desc");
+  TABS.forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t.name; b.dataset.key = t.key; b.setAttribute("role", "tab");
+    b.onclick = () => { tab = t.key; render(); };
+    tabsEl.appendChild(b);
+  });
+  document.querySelectorAll(".mode button").forEach(b => b.onclick = () => { mode = b.dataset.mode; render(); });
+  function render() {
+    const t = TABS.find(x => x.key === tab);
+    shot.src = `images/${mode}_${tab}.png`;
+    shot.alt = `${t.name} tab, ${mode} mode`;
+    desc.innerHTML = `<h3>${t.name}</h3><ul>${t.points.map(p => `<li>${p}</li>`).join("")}</ul>`;
+    tabsEl.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.key === tab));
+    document.querySelectorAll(".mode button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  }
+  render();
+  ["light","dark"].forEach(m => TABS.forEach(t => { new Image().src = `images/${m}_${t.key}.png`; }));
+
+  const lb = document.getElementById("lightbox"), lbImg = lb.querySelector("img");
+  document.addEventListener("click", e => {
+    if (e.target.matches(".shot, .viewer img, .two img")) { lbImg.src = e.target.src; lb.classList.add("open"); }
+    else if (e.target.closest("#lightbox")) lb.classList.remove("open");
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+</script>
+</body>
+</html>
