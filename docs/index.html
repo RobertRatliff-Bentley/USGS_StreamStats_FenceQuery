@@ -20,7 +20,10 @@
 
   nav { position: sticky; top: 0; z-index: 10; background: rgba(15,30,60,.96); backdrop-filter: blur(6px); }
   nav .wrap { display: flex; align-items: center; gap: 1.5rem; height: 56px; }
-  nav .brand { color: #fff; font-weight: 700; text-decoration: none; margin-right: auto; }
+  nav .brand { color: #fff; font-weight: 700; text-decoration: none; margin-right: auto; display: flex; align-items: center; gap: .6rem; }
+  nav .brand img { height: 26px; background: #fff; padding: 3px 7px; border-radius: 5px; }
+  .logo-badge { display: inline-block; background: #fff; border-radius: 10px; padding: .6rem 1rem; margin-bottom: 1.25rem; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .logo-badge img { height: 54px; display: block; }
   nav a.link { color: #c9d4ea; text-decoration: none; font-size: .95rem; }
   nav a.link:hover { color: #fff; }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; }
@@ -116,7 +119,7 @@
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#">USGS StreamStats · VDOT Hydrology</a>
+    <a class="brand" href="#"><img src="images/vdot_logo.png" alt="VDOT">USGS StreamStats · VDOT Hydrology</a>
     <a class="link" href="#features">Features</a>
     <a class="link" href="#screens">Screenshots</a>
     <a class="link" href="#install">Install</a>
@@ -128,6 +131,7 @@
 <header class="hero">
   <div class="wrap hero-grid">
     <div>
+      <div class="logo-badge"><img src="images/vdot_logo.png" alt="Virginia Department of Transportation (VDOT)"></div><br>
       <span class="tag">MicroStation 2026 · Python &amp; VBA</span>
       <h1>Culvert hydrology, delineated right inside your DGN</h1>
       <p class="lead">Fence Query delineates USGS StreamStats watersheds for every culvert, computes VDOT design peak flows, and draws the basins, flowpaths and summary tables directly in MicroStation.</p>
